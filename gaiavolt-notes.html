@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GaiaVolt — Project Notes</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & TOKENS ───────────────────────────────────────────── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:       #04090f;
+  --navy:     #060d1a;
+  --panel:    rgba(6,182,132,0.04);
+  --border:   rgba(6,182,132,0.14);
+  --green:    #06b682;
+  --green-2:  #34d399;
+  --cyan:     #22d3ee;
+  --blue:     #3b82f6;
+  --purple:   #818cf8;
+  --text:     #e2ffe8;
+  --muted:    rgba(226,255,232,0.48);
+  --dim:      rgba(226,255,232,0.18);
+  --mono:     'JetBrains Mono', monospace;
+  --sans:     'Space Grotesk', sans-serif;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.7;
+}
+
+/* ── CANVAS BACKGROUND ────────────────────────────────────────── */
+#circuit-canvas{
+  position:fixed;inset:0;
+  z-index:0;
+  opacity:0.35;
+  pointer-events:none;
+}
+
+/* ── AMBIENT GLOWS ────────────────────────────────────────────── */
+.glow-orb{
+  position:fixed;border-radius:50%;
+  filter:blur(100px);pointer-events:none;z-index:0;
+}
+.glow-1{width:500px;height:500px;background:radial-gradient(circle,rgba(6,182,130,0.18),transparent 70%);top:-100px;left:-80px}
+.glow-2{width:380px;height:380px;background:radial-gradient(circle,rgba(34,211,238,0.12),transparent 70%);bottom:-60px;right:-60px}
+.glow-3{width:260px;height:260px;background:radial-gradient(circle,rgba(129,140,248,0.12),transparent 70%);top:45%;right:10%}
+
+/* ── LAYOUT ───────────────────────────────────────────────────── */
+.wrap{
+  position:relative;z-index:1;
+  max-width:900px;
+  margin:0 auto;
+  padding:0 1.5rem 8rem;
+}
+
+/* ── HEADER ───────────────────────────────────────────────────── */
+header{
+  padding:3.5rem 0 3rem;
+  border-bottom:1px solid var(--border);
+  margin-bottom:3.5rem;
+}
+.badge{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.35rem 1rem;border-radius:99px;
+  background:rgba(6,182,130,0.1);
+  border:1px solid rgba(6,182,130,0.28);
+  font-family:var(--mono);font-size:.7rem;
+  color:var(--green);letter-spacing:.1em;
+  text-transform:uppercase;margin-bottom:1.5rem;
+}
+.badge::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+h1{
+  font-size:clamp(2.6rem,6vw,4.4rem);
+  font-weight:700;
+  line-height:1.05;
+  letter-spacing:-.03em;
+  margin-bottom:1rem;
+}
+.title-g{
+  background:linear-gradient(135deg,#06b682 0%,#22d3ee 50%,#818cf8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.header-sub{
+  font-size:1.1rem;font-weight:300;
+  color:var(--muted);max-width:580px;
+  line-height:1.75;
+}
+.header-meta{
+  display:flex;gap:2rem;margin-top:2rem;flex-wrap:wrap;
+}
+.meta-item{
+  font-family:var(--mono);font-size:.75rem;
+  color:var(--dim);letter-spacing:.06em;
+}
+.meta-item span{color:var(--green-2);font-weight:500}
+
+/* ── SECTION ──────────────────────────────────────────────────── */
+.section{margin-bottom:3rem}
+.section-tag{
+  display:flex;align-items:center;gap:.75rem;
+  margin-bottom:1.5rem;
+}
+.section-num{
+  font-family:var(--mono);font-size:.68rem;
+  color:var(--green);letter-spacing:.12em;
+  background:rgba(6,182,130,0.1);
+  border:1px solid rgba(6,182,130,0.2);
+  padding:.2rem .6rem;border-radius:4px;
+}
+.section-title{
+  font-size:1.6rem;font-weight:700;
+  letter-spacing:-.02em;
+}
+.section-line{
+  flex:1;height:1px;
+  background:linear-gradient(90deg,var(--border),transparent);
+}
+
+/* ── CARD ─────────────────────────────────────────────────────── */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:1.75rem 2rem;
+  margin-bottom:1rem;
+  position:relative;
+  overflow:hidden;
+  transition:border-color .3s,transform .3s,box-shadow .3s;
+}
+.card:hover{
+  border-color:rgba(6,182,130,0.35);
+  transform:translateY(-2px);
+  box-shadow:0 12px 40px rgba(6,182,130,0.08);
+}
+.card::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.card:hover::before{opacity:1}
+
+/* ── WHAT IS GAIAVOLT ─────────────────────────────────────────── */
+.intro-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:1rem;
+  margin-top:1rem;
+}
+@media(max-width:600px){.intro-grid{grid-template-columns:1fr}}
+.intro-stat{
+  background:rgba(6,182,130,0.06);
+  border:1px solid rgba(6,182,130,0.15);
+  border-radius:12px;padding:1.25rem 1.5rem;
+  text-align:center;
+}
+.intro-stat-num{
+  font-size:2rem;font-weight:700;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;line-height:1;margin-bottom:.4rem;
+}
+.intro-stat-label{font-size:.78rem;color:var(--muted);letter-spacing:.06em}
+
+/* ── TECH STACK ───────────────────────────────────────────────── */
+.stack-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:.85rem;
+}
+.stack-card{
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.07);
+  border-radius:12px;padding:1.1rem 1.3rem;
+  transition:all .25s;
+}
+.stack-card:hover{
+  border-color:var(--border);
+  background:var(--panel);
+  transform:translateY(-2px);
+}
+.stack-emoji{font-size:1.5rem;margin-bottom:.5rem}
+.stack-name{font-weight:600;font-size:.92rem;margin-bottom:.2rem}
+.stack-role{font-size:.75rem;color:var(--muted)}
+
+/* ── HOW IT WORKS ─────────────────────────────────────────────── */
+.flow{display:flex;flex-direction:column;gap:0}
+.flow-step{
+  display:flex;gap:1.25rem;align-items:flex-start;
+  padding:1.5rem 0;
+  border-bottom:1px solid rgba(6,182,130,0.08);
+}
+.flow-step:last-child{border-bottom:none}
+.flow-num{
+  flex-shrink:0;width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:.8rem;font-weight:600;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  color:#04090f;
+}
+.flow-content{}
+.flow-title{font-size:1rem;font-weight:600;margin-bottom:.35rem}
+.flow-desc{font-size:.9rem;color:var(--muted);line-height:1.7}
+.flow-code{
+  display:inline-block;margin-top:.5rem;
+  font-family:var(--mono);font-size:.75rem;
+  background:rgba(6,182,130,0.08);
+  border:1px solid rgba(6,182,130,0.2);
+  color:var(--green-2);
+  padding:.2rem .6rem;border-radius:6px;
+}
+
+/* ── SMART CONTRACTS ──────────────────────────────────────────── */
+.contract-list{display:flex;flex-direction:column;gap:.75rem}
+.contract-item{
+  display:flex;align-items:center;gap:1rem;
+  background:rgba(255,255,255,0.025);
+  border:1px solid rgba(255,255,255,0.07);
+  border-radius:10px;padding:1rem 1.25rem;
+  transition:all .2s;
+}
+.contract-item:hover{
+  border-color:var(--border);
+  background:var(--panel);
+}
+.contract-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:var(--green);flex-shrink:0;
+  box-shadow:0 0 8px var(--green);
+}
+.contract-name{font-weight:600;font-size:.95rem;flex:1}
+.contract-role{font-size:.78rem;color:var(--muted)}
+.contract-addr{
+  font-family:var(--mono);font-size:.68rem;
+  color:var(--dim);word-break:break-all;
+  margin-top:.2rem;
+}
+.contract-badge{
+  font-family:var(--mono);font-size:.65rem;
+  padding:.2rem .6rem;border-radius:99px;
+  background:rgba(6,182,130,0.12);
+  border:1px solid rgba(6,182,130,0.25);
+  color:var(--green);white-space:nowrap;
+}
+
+/* ── ECO ACTIONS ──────────────────────────────────────────────── */
+.action-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:.85rem;
+}
+.action-card{
+  background:rgba(255,255,255,0.025);
+  border:1px solid rgba(255,255,255,0.07);
+  border-radius:12px;padding:1.25rem 1.4rem;
+  transition:all .25s;
+}
+.action-card:hover{
+  border-color:rgba(34,211,238,0.3);
+  background:rgba(34,211,238,0.04);
+  transform:translateY(-2px);
+  box-shadow:0 8px 28px rgba(34,211,238,0.07);
+}
+.action-icon{font-size:1.8rem;margin-bottom:.7rem}
+.action-name{font-weight:600;font-size:.95rem;margin-bottom:.3rem}
+.action-desc{font-size:.8rem;color:var(--muted);line-height:1.6}
+.action-tokens{
+  margin-top:.75rem;font-family:var(--mono);font-size:.7rem;
+  color:var(--cyan);
+}
+
+/* ── ANTI-FRAUD ───────────────────────────────────────────────── */
+.fraud-layers{display:flex;flex-direction:column;gap:.6rem}
+.fraud-layer{
+  display:flex;align-items:center;gap:1rem;
+  padding:.9rem 1.2rem;border-radius:10px;
+  border:1px solid rgba(255,255,255,0.06);
+  background:rgba(255,255,255,0.02);
+  font-size:.88rem;
+  transition:all .2s;
+}
+.fraud-layer:hover{border-color:var(--border);background:var(--panel)}
+.layer-icon{font-size:1.1rem;flex-shrink:0}
+.layer-name{font-weight:600;min-width:180px}
+.layer-desc{color:var(--muted);font-size:.82rem}
+
+/* ── ROADMAP ──────────────────────────────────────────────────── */
+.roadmap{position:relative;padding-left:2rem}
+.roadmap::before{
+  content:'';position:absolute;
+  left:7px;top:0;bottom:0;width:1px;
+  background:linear-gradient(to bottom,var(--green),var(--cyan),var(--purple));
+}
+.rm-item{
+  position:relative;
+  padding:1rem 0 1rem 1.5rem;
+}
+.rm-item::before{
+  content:'';position:absolute;
+  left:-24px;top:18px;
+  width:12px;height:12px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 10px var(--green);
+  border:2px solid var(--bg);
+}
+.rm-item.done::before{background:var(--green-2);box-shadow:0 0 10px var(--green-2)}
+.rm-item.active::before{background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:pulse 1.5s infinite}
+.rm-item.future::before{background:var(--dim);box-shadow:none}
+.rm-phase{
+  font-family:var(--mono);font-size:.68rem;
+  color:var(--green);letter-spacing:.1em;margin-bottom:.3rem;
+}
+.rm-item.active .rm-phase{color:var(--cyan)}
+.rm-item.future .rm-phase{color:var(--dim)}
+.rm-title{font-size:1rem;font-weight:600;margin-bottom:.3rem}
+.rm-desc{font-size:.85rem;color:var(--muted);line-height:1.65}
+.rm-tag{
+  display:inline-block;margin-top:.4rem;
+  font-size:.68rem;padding:.2rem .6rem;border-radius:99px;
+  font-family:var(--mono);
+}
+.rm-tag.done{background:rgba(6,182,130,0.1);border:1px solid rgba(6,182,130,.25);color:var(--green)}
+.rm-tag.active{background:rgba(34,211,238,0.1);border:1px solid rgba(34,211,238,.25);color:var(--cyan)}
+.rm-tag.future{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,.1);color:var(--dim)}
+
+/* ── QUOTES SECTION ───────────────────────────────────────────── */
+.quote-box{
+  border-left:3px solid var(--green);
+  padding:1.25rem 1.5rem;
+  background:rgba(6,182,130,0.05);
+  border-radius:0 12px 12px 0;
+  margin:1rem 0;
+  font-style:italic;
+  font-size:1.05rem;
+  color:rgba(226,255,232,0.8);
+  line-height:1.8;
+}
+.quote-author{
+  margin-top:.6rem;font-style:normal;
+  font-size:.78rem;color:var(--green);
+  font-family:var(--mono);letter-spacing:.08em;
+}
+
+/* ── CODE BLOCK ───────────────────────────────────────────────── */
+.code-block{
+  background:#020710;
+  border:1px solid rgba(6,182,130,0.15);
+  border-radius:12px;
+  padding:1.25rem 1.5rem;
+  font-family:var(--mono);
+  font-size:.8rem;
+  line-height:1.8;
+  overflow-x:auto;
+  margin:1rem 0;
+  color:#a8ffc7;
+}
+.code-comment{color:rgba(168,255,199,0.35)}
+.code-key{color:var(--cyan)}
+.code-val{color:#fbbf24}
+.code-fn{color:var(--green)}
+
+/* ── FOOTER ───────────────────────────────────────────────────── */
+footer{
+  margin-top:5rem;
+  padding:2rem 0;
+  border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:1rem;
+}
+.footer-brand{
+  font-size:1.1rem;font-weight:700;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.footer-note{
+  font-family:var(--mono);font-size:.7rem;
+  color:var(--dim);
+}
+
+/* ── REVEAL ANIMATION ─────────────────────────────────────────── */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ── SCROLLBAR ────────────────────────────────────────────────── */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--green);border-radius:99px}
+</style>
+</head>
+<body>
+
+<!-- Animated circuit canvas -->
+<canvas id="circuit-canvas"></canvas>
+
+<!-- Ambient glows -->
+<div class="glow-orb glow-1"></div>
+<div class="glow-orb glow-2"></div>
+<div class="glow-orb glow-3"></div>
+
+<div class="wrap">
+
+  <!-- ── HEADER ───────────────────────────────────────────────── -->
+  <header class="reveal">
+    <div class="badge">
+      <span></span> Live Project Notes — v3.0
+    </div>
+    <h1>
+      <span class="title-g">GaiaVolt</span><br>
+      Complete Project Notes
+    </h1>
+    <p class="header-sub">
+      An AI + Blockchain platform that uses computer vision to verify real-world sustainability actions and mints on-chain proof on Polygon. Built by Sadaf.
+    </p>
+    <div class="header-meta">
+      <div class="meta-item">Founder <span>Sadaf</span></div>
+      <div class="meta-item">Chain <span>Polygon Amoy Testnet</span></div>
+      <div class="meta-item">AI Model <span>EfficientNet-B0</span></div>
+      <div class="meta-item">Status <span>Active Development</span></div>
+    </div>
+  </header>
+
+  <!-- ── 01 WHAT IS GAIAVOLT ──────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">01</span>
+      <h2 class="section-title">What is GaiaVolt?</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="card">
+      <p style="font-size:1.05rem;line-height:1.85;color:rgba(226,255,232,0.8)">
+        GaiaVolt is a <strong style="color:var(--green)">climate technology platform</strong> that solves one critical problem: <em>how do you prove someone actually did something eco-friendly?</em> 
+        Anyone can claim they planted a tree or recycled. GaiaVolt makes those claims <strong style="color:var(--cyan)">verifiable and unfakeable</strong> by combining AI image analysis with blockchain immutability.
+      </p>
+      <p style="font-size:1.05rem;line-height:1.85;color:rgba(226,255,232,0.8);margin-top:1rem">
+        A user submits a photo of their sustainability action → our EfficientNet-B0 model analyzes it → if verified, a token is minted on Polygon as a permanent, tamper-proof record. Every action lives on-chain forever.
+      </p>
+      <div class="intro-grid" style="margin-top:1.5rem">
+        <div class="intro-stat"><div class="intro-stat-num">6</div><div class="intro-stat-label">Eco Action Classes</div></div>
+        <div class="intro-stat"><div class="intro-stat-num">3</div><div class="intro-stat-label">Smart Contracts</div></div>
+        <div class="intro-stat"><div class="intro-stat-num">AI</div><div class="intro-stat-label">Computer Vision Core</div></div>
+        <div class="intro-stat"><div class="intro-stat-num">⬡</div><div class="intro-stat-label">Polygon Chain</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 02 TECH STACK ─────────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Technology Stack</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="stack-grid">
+      <div class="stack-card"><div class="stack-emoji">🧠</div><div class="stack-name">EfficientNet-B0</div><div class="stack-role">AI model — eco action verification</div></div>
+      <div class="stack-card"><div class="stack-emoji">⬡</div><div class="stack-name">Polygon (Amoy)</div><div class="stack-role">Blockchain — token minting & proofs</div></div>
+      <div class="stack-card"><div class="stack-emoji">🐍</div><div class="stack-name">Python Backend</div><div class="stack-role">impact_engine, orchestrator, web3_bridge</div></div>
+      <div class="stack-card"><div class="stack-emoji">⚛️</div><div class="stack-name">Next.js Frontend</div><div class="stack-role">User dashboard + 3D GaiaVoltGlobe</div></div>
+      <div class="stack-card"><div class="stack-emoji">📜</div><div class="stack-name">Solidity</div><div class="stack-role">Smart contracts — EcoCoin v3, QuantumLock</div></div>
+      <div class="stack-card"><div class="stack-emoji">📌</div><div class="stack-name">IPFS / Pinata</div><div class="stack-role">Decentralized proof image storage</div></div>
+      <div class="stack-card"><div class="stack-emoji">🌍</div><div class="stack-name">NASA POWER API</div><div class="stack-role">Real satellite climate data</div></div>
+      <div class="stack-card"><div class="stack-emoji">🌐</div><div class="stack-name">Three.js</div><div class="stack-role">3D Earth globe with live data</div></div>
+      <div class="stack-card"><div class="stack-emoji">📱</div><div class="stack-name">TFLite</div><div class="stack-role">Mobile AI pipeline</div></div>
+      <div class="stack-card"><div class="stack-emoji">⚡</div><div class="stack-name">ERC-4337</div><div class="stack-role">Account abstraction + paymaster</div></div>
+      <div class="stack-card"><div class="stack-emoji">🗂️</div><div class="stack-name">Merkle Trees</div><div class="stack-role">Batch token updates on QuantumLock</div></div>
+      <div class="stack-card"><div class="stack-emoji">🔐</div><div class="stack-name">Multisig + DAO</div><div class="stack-role">Emergency pause + governance fallback</div></div>
+    </div>
+  </div>
+
+  <!-- ── 03 HOW IT WORKS ───────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">03</span>
+      <h2 class="section-title">How It Works — Full Flow</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-content">
+            <div class="flow-title">User Submits Eco Action Photo</div>
+            <div class="flow-desc">User uploads an image of their sustainability action (solar panel, recycling, tree planting, etc.) through the Next.js frontend or mobile app.</div>
+            <span class="flow-code">POST /api/verify — multipart image upload</span>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-content">
+            <div class="flow-title">AI Verification (impact_engine)</div>
+            <div class="flow-desc">EfficientNet-B0 classifies the image into one of 6 eco-action categories. It checks for manipulation, lighting anomalies, and metadata consistency. Confidence score must exceed threshold.</div>
+            <span class="flow-code">Python: impact_engine.verify(image) → confidence_score</span>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-content">
+            <div class="flow-title">Anti-Fraud Layered Check</div>
+            <div class="flow-desc">Multi-layer fraud detection runs: GPS metadata validation, duplicate image hash check, behavioral analysis, cryptographic attestation of device + timestamp.</div>
+            <span class="flow-code">orchestrator.run_fraud_checks(payload) → pass/fail</span>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <div class="flow-content">
+            <div class="flow-title">IPFS Storage</div>
+            <div class="flow-desc">Verified image + metadata JSON is pinned to IPFS via Pinata. The CID (content hash) becomes the immutable proof reference on-chain.</div>
+            <span class="flow-code">pinata.pin(image, metadata) → ipfs_cid</span>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">5</div>
+          <div class="flow-content">
+            <div class="flow-title">Token Minting on Polygon (web3_bridge)</div>
+            <div class="flow-desc">EcoCoin v3 mints GVC tokens to the user's wallet. QuantumLock2050 records a Merkle-verified impact record. Paymaster covers gas fees via ERC-4337 so users don't need MATIC.</div>
+            <span class="flow-code">EcoCoin.mint(user, amount, ipfs_cid) → tx_hash</span>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">6</div>
+          <div class="flow-content">
+            <div class="flow-title">Dashboard Update</div>
+            <div class="flow-desc">User sees their impact score update in real-time on the Next.js dashboard. The 3D GaiaVoltGlobe shows their action location. NASA POWER API adds climate context.</div>
+            <span class="flow-code">frontend polls /api/impact/{wallet} every 5s</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 04 SMART CONTRACTS ─────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Smart Contracts</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="contract-list">
+      <div class="contract-item">
+        <div class="contract-dot"></div>
+        <div style="flex:1">
+          <div class="contract-name">EcoCoin v3 (GVC Token)</div>
+          <div class="contract-role">ERC-20 token minted per verified eco action. Reward currency of GaiaVolt ecosystem.</div>
+          <div class="contract-addr">Polygon Amoy Testnet — Deployed ✓</div>
+        </div>
+        <span class="contract-badge">ERC-20</span>
+      </div>
+      <div class="contract-item">
+        <div class="contract-dot" style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></div>
+        <div style="flex:1">
+          <div class="contract-name">QuantumLock2050 V3</div>
+          <div class="contract-role">Immutable impact ledger. Stores Merkle roots of verified actions. Supports batch updates and DAO governance fallback.</div>
+          <div class="contract-addr">Polygon Amoy Testnet — Deployed ✓ — Multisig Emergency Pause ✓</div>
+        </div>
+        <span class="contract-badge" style="color:var(--cyan);background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.25)">Merkle</span>
+      </div>
+      <div class="contract-item">
+        <div class="contract-dot" style="background:var(--purple);box-shadow:0 0 8px var(--purple)"></div>
+        <div style="flex:1">
+          <div class="contract-name">EcoXPaymaster</div>
+          <div class="contract-role">ERC-4337 Paymaster — sponsors gas fees for users. Nobody needs MATIC to use GaiaVolt.</div>
+          <div class="contract-addr">Polygon Amoy Testnet — Deployed ✓</div>
+        </div>
+        <span class="contract-badge" style="color:var(--purple);background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.25)">ERC-4337</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 05 ECO ACTIONS ─────────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">05</span>
+      <h2 class="section-title">6 Verified Eco Action Classes</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="action-grid">
+      <div class="action-card">
+        <div class="action-icon">☀️</div>
+        <div class="action-name">Solar Energy</div>
+        <div class="action-desc">Solar panel installation or active use verification via image + metadata analysis.</div>
+        <div class="action-tokens">+50 GVC tokens</div>
+      </div>
+      <div class="action-card">
+        <div class="action-icon">♻️</div>
+        <div class="action-name">Recycling</div>
+        <div class="action-desc">Proper waste separation and recycling bin usage detected by CV model.</div>
+        <div class="action-tokens">+20 GVC tokens</div>
+      </div>
+      <div class="action-card">
+        <div class="action-icon">🌳</div>
+        <div class="action-name">Tree Planting</div>
+        <div class="action-desc">Sapling planting with GPS location logged and NASA satellite growth tracking.</div>
+        <div class="action-tokens">+80 GVC tokens</div>
+      </div>
+      <div class="action-card">
+        <div class="action-icon">🚲</div>
+        <div class="action-name">Green Transport</div>
+        <div class="action-desc">Cycling, walking, or EV use — verified through route data and image proof.</div>
+        <div class="action-tokens">+15 GVC tokens</div>
+      </div>
+      <div class="action-card">
+        <div class="action-icon">💧</div>
+        <div class="action-name">Water Conservation</div>
+        <div class="action-desc">Rainwater harvesting, drip irrigation, or conservation setups detected.</div>
+        <div class="action-tokens">+30 GVC tokens</div>
+      </div>
+      <div class="action-card">
+        <div class="action-icon">🌱</div>
+        <div class="action-name">Composting</div>
+        <div class="action-desc">Organic waste composting station verified by image classification model.</div>
+        <div class="action-tokens">+25 GVC tokens</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 06 ANTI-FRAUD ──────────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">06</span>
+      <h2 class="section-title">Anti-Fraud Architecture</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="card">
+      <p style="color:var(--muted);margin-bottom:1.25rem;font-size:.95rem">
+        Anyone could try to submit a fake photo. GaiaVolt runs 6 layered checks before any token is minted:
+      </p>
+      <div class="fraud-layers">
+        <div class="fraud-layer"><span class="layer-icon">🔐</span><span class="layer-name">Cryptographic Attestation</span><span class="layer-desc">Device signature + timestamp hash verified before image is even processed.</span></div>
+        <div class="fraud-layer"><span class="layer-icon">🧠</span><span class="layer-name">CV Confidence Threshold</span><span class="layer-desc">EfficientNet-B0 must hit ≥85% confidence or submission is rejected instantly.</span></div>
+        <div class="fraud-layer"><span class="layer-icon">🗂️</span><span class="layer-name">Perceptual Hash Dedup</span><span class="layer-desc">pHash + dHash comparison against all previously submitted images. Same image = blocked.</span></div>
+        <div class="fraud-layer"><span class="layer-icon">📍</span><span class="layer-name">GPS Metadata Check</span><span class="layer-desc">EXIF coordinates validated against expected location. Spoofed GPS flagged via NASA data cross-reference.</span></div>
+        <div class="fraud-layer"><span class="layer-icon">📊</span><span class="layer-name">Behavioral Analysis</span><span class="layer-desc">Rate limiting per wallet + anomaly detection on submission frequency patterns.</span></div>
+        <div class="fraud-layer"><span class="layer-icon">💰</span><span class="layer-name">Economic Deterrent</span><span class="layer-desc">Stake requirement for high-value actions. Fraudulent submission = stake slashed on-chain.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 07 ROADMAP ─────────────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">07</span>
+      <h2 class="section-title">Development Roadmap</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="card">
+      <div class="roadmap">
+        <div class="rm-item done">
+          <div class="rm-phase">PHASE 1 — COMPLETED</div>
+          <div class="rm-title">Foundation & Smart Contracts</div>
+          <div class="rm-desc">EcoCoin v3, QuantumLock2050 V3, EcoXPaymaster deployed on Polygon Amoy. Python backend modules built (impact_engine, web3_bridge, orchestrator, paymaster). DAO fallback + multisig emergency pause implemented.</div>
+          <span class="rm-tag done">✓ Done</span>
+        </div>
+        <div class="rm-item done">
+          <div class="rm-phase">PHASE 2 — COMPLETED</div>
+          <div class="rm-title">Frontend & 3D Globe</div>
+          <div class="rm-desc">Next.js dashboard built. 3D GaiaVoltGlobe with Three.js and real NASA Earth texture. Live backend polling. EfficientNet-B0 integrated. Anti-fraud architecture designed and implemented.</div>
+          <span class="rm-tag done">✓ Done</span>
+        </div>
+        <div class="rm-item active">
+          <div class="rm-phase">PHASE 3 — IN PROGRESS</div>
+          <div class="rm-title">NASA POWER API & Mobile Pipeline</div>
+          <div class="rm-desc">Building 24-hour NASA POWER API cache system for real climate data integration. TFLite mobile memory pipeline for on-device AI inference. LinkedIn outreach to climate tech investors and founders.</div>
+          <span class="rm-tag active">⟳ Active</span>
+        </div>
+        <div class="rm-item future">
+          <div class="rm-phase">PHASE 4 — UPCOMING</div>
+          <div class="rm-title">Mainnet Launch & DAO Governance</div>
+          <div class="rm-desc">Deploy to Polygon mainnet. Launch community DAO for governance voting. Corporate sustainability partnerships. Carbon credit marketplace integration.</div>
+          <span class="rm-tag future">Upcoming</span>
+        </div>
+        <div class="rm-item future">
+          <div class="rm-phase">PHASE 5 — VISION</div>
+          <div class="rm-title">Global Scale</div>
+          <div class="rm-desc">Multi-chain support. Government partnerships for verified national sustainability programs. 1M+ verified eco-actions on-chain. GaiaVolt as the global standard for climate impact verification.</div>
+          <span class="rm-tag future">Vision</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 08 KEY CONCEPTS ───────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-tag">
+      <span class="section-num">08</span>
+      <h2 class="section-title">Key Technical Concepts</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <p style="font-weight:600;font-size:1rem;margin-bottom:.75rem;color:var(--cyan)">What is ERC-4337 (Account Abstraction)?</p>
+      <p style="font-size:.92rem;color:var(--muted);line-height:1.75">
+        Normally users need crypto (MATIC) to pay gas fees on Polygon. ERC-4337 lets GaiaVolt's Paymaster contract <strong style="color:var(--text)">sponsor those fees</strong> on behalf of users. This means regular people can use GaiaVolt without ever buying crypto — the experience feels like a normal app.
+      </p>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <p style="font-weight:600;font-size:1rem;margin-bottom:.75rem;color:var(--cyan)">What are Merkle Trees in QuantumLock?</p>
+      <p style="font-size:.92rem;color:var(--muted);line-height:1.75">
+        Instead of writing each action to the blockchain individually (expensive), GaiaVolt batches 100s of verified actions into a <strong style="color:var(--text)">Merkle tree</strong> — a cryptographic data structure where one hash (the "root") represents all actions. Only that root goes on-chain, saving gas while maintaining full verifiability.
+      </p>
+      <div class="code-block">
+<span class="code-comment">// Batch 500 actions → one on-chain transaction</span>
+<span class="code-fn">merkleRoot</span> = <span class="code-fn">computeRoot</span>([action1, action2, ..., action500])
+QuantumLock.<span class="code-fn">updateRoot</span>(<span class="code-val">merkleRoot</span>) <span class="code-comment">// single tx ✓</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <p style="font-weight:600;font-size:1rem;margin-bottom:.75rem;color:var(--cyan)">Why Polygon (not Ethereum)?</p>
+      <p style="font-size:.92rem;color:var(--muted);line-height:1.75">
+        Ethereum gas fees can be $50+ per transaction. Polygon is an L2 network where fees are fractions of a cent — essential when millions of eco-actions need to be recorded cheaply. Polygon also uses Proof-of-Stake which is <strong style="color:var(--text)">99.95% more energy-efficient</strong> than Proof-of-Work. Perfect for a climate project.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── FOUNDER QUOTE ──────────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="quote-box">
+      "Climate impact that can't be verified is just a claim. GaiaVolt makes every eco-action undeniable — on-chain, forever. We're not building a product. We're building the infrastructure for a transparent planet."
+      <div class="quote-author">— Sadaf, Founder of GaiaVolt</div>
+    </div>
+  </div>
+
+  <!-- ── FOOTER ─────────────────────────────────────────────────── -->
+  <footer class="reveal">
+    <span class="footer-brand">GaiaVolt ⬡</span>
+    <span class="footer-note">AI × Blockchain × Climate — Built by Sadaf, Hyderabad PK</span>
+  </footer>
+
+</div>
+
+<script>
+// ── CIRCUIT CANVAS ───────────────────────────────────────────────
+const canvas = document.getElementById('circuit-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, nodes = [], edges = [], particles = [];
+
+function resize(){
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  init();
+}
+
+function init(){
+  nodes = [];
+  const count = Math.floor((W * H) / 28000);
+  for(let i=0;i<count;i++){
+    nodes.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*2+1
+    });
+  }
+  edges = [];
+  for(let i=0;i<nodes.length;i++){
+    for(let j=i+1;j<nodes.length;j++){
+      const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<180) edges.push([i,j,d]);
+    }
+  }
+  particles = edges.slice(0,Math.floor(edges.length*0.15)).map(e=>({
+    edge:e, t:Math.random(), speed:0.002+Math.random()*0.003
+  }));
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // edges
+  edges.forEach(([a,b,d])=>{
+    const alpha = (1-(d/180))*0.25;
+    ctx.beginPath();
+    ctx.moveTo(nodes[a].x,nodes[a].y);
+    ctx.lineTo(nodes[b].x,nodes[b].y);
+    ctx.strokeStyle=`rgba(6,182,130,${alpha})`;
+    ctx.lineWidth=0.6;
+    ctx.stroke();
+  });
+  // nodes
+  nodes.forEach(n=>{
+    ctx.beginPath();
+    ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+    ctx.fillStyle='rgba(6,182,130,0.5)';
+    ctx.fill();
+  });
+  // particles
+  particles.forEach(p=>{
+    p.t += p.speed;
+    if(p.t>1) p.t=0;
+    const [a,b]=p.edge;
+    const x=nodes[a].x+(nodes[b].x-nodes[a].x)*p.t;
+    const y=nodes[a].y+(nodes[b].y-nodes[a].y)*p.t;
+    ctx.beginPath();
+    ctx.arc(x,y,2.5,0,Math.PI*2);
+    ctx.fillStyle='rgba(34,211,238,0.85)';
+    ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener('resize',resize);
+resize();
+draw();
+
+// ── SCROLL REVEAL ────────────────────────────────────────────────
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('in');
+      const children=e.target.querySelectorAll('.stack-card,.action-card,.fraud-layer,.rm-item,.contract-item');
+      children.forEach((c,i)=>{
+        c.style.opacity='0';c.style.transform='translateY(16px)';
+        c.style.transition=`opacity .5s ${i*0.06}s ease, transform .5s ${i*0.06}s ease`;
+        setTimeout(()=>{c.style.opacity='1';c.style.transform='none';},80+i*60);
+      });
+    }
+  });
+},{threshold:0.08});
+
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
