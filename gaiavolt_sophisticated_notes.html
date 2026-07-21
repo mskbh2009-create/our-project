@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#04090f;--navy:#060d1a;--navy2:#0a1628;
+  --g:#05c98e;--g2:#34d399;--c:#22d3ee;--p:#a78bfa;--b:#60a5fa;
+  --t:#e8fff2;--mt:rgba(232,255,242,0.5);--dt:rgba(232,255,242,0.18);
+  --panel:rgba(5,201,142,0.04);--brd:rgba(5,201,142,0.13);
+  --mono:'JetBrains Mono',monospace;--sans:'Space Grotesk',sans-serif;
+}
+body{background:var(--bg);color:var(--t);font-family:var(--sans);line-height:1.65;overflow-x:hidden;font-size:15px}
+canvas#bg{position:fixed;inset:0;z-index:0;opacity:.3;pointer-events:none}
+.orb{position:fixed;border-radius:50%;filter:blur(110px);pointer-events:none;z-index:0}
+.o1{width:600px;height:600px;background:radial-gradient(circle,rgba(5,201,142,.15),transparent 70%);top:-150px;left:-120px}
+.o2{width:500px;height:500px;background:radial-gradient(circle,rgba(34,211,238,.1),transparent 70%);bottom:-100px;right:-100px}
+.o3{width:280px;height:280px;background:radial-gradient(circle,rgba(167,139,250,.1),transparent 70%);top:38%;right:8%}
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:0 1.5rem 7rem}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:50;background:rgba(4,9,15,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--brd);padding:.65rem 1.5rem;display:flex;align-items:center;justify-content:space-between;margin:0 -1.5rem 3.5rem}
+.nav-brand{font-size:.9rem;font-weight:700;background:linear-gradient(90deg,var(--g),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.01em}
+.nav-links{display:flex;gap:1.5rem}
+.nav-links a{font-size:.72rem;font-family:var(--mono);color:var(--dt);text-decoration:none;letter-spacing:.08em;text-transform:uppercase;transition:color .2s;cursor:pointer}
+.nav-links a:hover{color:var(--g)}
+.live-dot{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.68rem;color:var(--g);letter-spacing:.1em;text-transform:uppercase;background:rgba(5,201,142,.08);border:1px solid rgba(5,201,142,.22);padding:.3rem .8rem;border-radius:99px}
+.live-dot::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--g);animation:blink 2s ease infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+
+/* HERO */
+.hero{padding:1rem 0 4rem;border-bottom:1px solid var(--brd);margin-bottom:4rem}
+.hero-eyebrow{font-size:.72rem;font-family:var(--mono);color:var(--g);letter-spacing:.18em;text-transform:uppercase;margin-bottom:1.2rem}
+.hero-title{font-size:clamp(2.8rem,6vw,5rem);font-weight:700;line-height:1;letter-spacing:-.04em;margin-bottom:1.2rem}
+.hero-title .glow{background:linear-gradient(120deg,var(--g) 0%,var(--c) 45%,var(--p) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:1.05rem;font-weight:300;color:var(--mt);max-width:560px;line-height:1.8;margin-bottom:2rem}
+.hero-meta{display:flex;flex-wrap:wrap;gap:.6rem}
+.meta-pill{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .85rem;border-radius:99px;font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;border:1px solid}
+.mp-g{background:rgba(5,201,142,.07);border-color:rgba(5,201,142,.22);color:var(--g)}
+.mp-c{background:rgba(34,211,238,.07);border-color:rgba(34,211,238,.22);color:var(--c)}
+.mp-p{background:rgba(167,139,250,.07);border-color:rgba(167,139,250,.22);color:var(--p)}
+.mp-b{background:rgba(96,165,250,.07);border-color:rgba(96,165,250,.22);color:var(--b)}
+
+/* STAT ROW */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--brd);border:1px solid var(--brd);border-radius:16px;overflow:hidden;margin-bottom:4rem}
+.stat{background:var(--navy);padding:1.5rem 1.25rem;text-align:center;transition:background .2s}
+.stat:hover{background:var(--navy2)}
+.stat-n{font-size:1.9rem;font-weight:700;background:linear-gradient(135deg,var(--g),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-bottom:.35rem}
+.stat-l{font-size:.7rem;font-family:var(--mono);color:var(--dt);letter-spacing:.1em;text-transform:uppercase}
+
+/* SECTION */
+.sec{margin-bottom:3.5rem}
+.sec-hd{display:flex;align-items:center;gap:.75rem;margin-bottom:1.75rem}
+.sec-num{font-family:var(--mono);font-size:.65rem;font-weight:500;color:var(--g);background:rgba(5,201,142,.1);border:1px solid rgba(5,201,142,.2);padding:.2rem .55rem;border-radius:4px;letter-spacing:.1em}
+.sec-title{font-size:1.45rem;font-weight:600;letter-spacing:-.02em}
+.sec-line{flex:1;height:1px;background:linear-gradient(90deg,var(--brd),transparent)}
+
+/* CARD */
+.card{background:var(--panel);border:1px solid var(--brd);border-radius:16px;padding:1.6rem 1.8rem;margin-bottom:.85rem;position:relative;overflow:hidden;transition:border-color .3s,transform .25s,box-shadow .3s}
+.card:hover{border-color:rgba(5,201,142,.28);transform:translateY(-2px);box-shadow:0 14px 48px rgba(5,201,142,.07)}
+.card::after{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(5,201,142,.4),transparent);opacity:0;transition:opacity .3s}
+.card:hover::after{opacity:1}
+
+/* STACK GRID */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.75rem}
+.scard{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:1rem 1.15rem;transition:all .25s;cursor:default}
+.scard:hover{border-color:var(--brd);background:rgba(5,201,142,.04);transform:translateY(-2px)}
+.se{font-size:1.4rem;margin-bottom:.5rem}
+.sn{font-weight:600;font-size:.88rem;margin-bottom:.18rem}
+.sr{font-size:.72rem;color:var(--mt)}
+
+/* FLOW */
+.flow-item{display:flex;gap:1.2rem;padding:1.4rem 0;border-bottom:1px solid rgba(5,201,142,.07)}
+.flow-item:last-child{border-bottom:none}
+.fn{flex-shrink:0;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.75rem;font-weight:600;background:linear-gradient(135deg,var(--g),var(--c));color:#04090f}
+.ft{font-size:.95rem;font-weight:600;margin-bottom:.3rem}
+.fd{font-size:.85rem;color:var(--mt);line-height:1.7}
+.fc{display:inline-block;margin-top:.45rem;font-family:var(--mono);font-size:.7rem;background:rgba(5,201,142,.08);border:1px solid rgba(5,201,142,.18);color:var(--g2);padding:.18rem .55rem;border-radius:5px}
+
+/* CONTRACTS */
+.contracts{display:flex;flex-direction:column;gap:.7rem}
+.citem{display:flex;align-items:flex-start;gap:1rem;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:1.1rem 1.3rem;transition:all .22s}
+.citem:hover{border-color:var(--brd);background:var(--panel);transform:translateX(3px)}
+.cdot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.cname{font-weight:600;font-size:.92rem;margin-bottom:.2rem}
+.crole{font-size:.78rem;color:var(--mt);line-height:1.6}
+.caddr{font-family:var(--mono);font-size:.65rem;color:var(--dt);margin-top:.25rem}
+.cbadge{margin-left:auto;flex-shrink:0;font-family:var(--mono);font-size:.62rem;padding:.22rem .6rem;border-radius:99px;white-space:nowrap;border:1px solid;align-self:flex-start}
+
+/* ECO GRID */
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.75rem}
+.ecard{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:1.2rem 1.3rem;transition:all .25s;cursor:default}
+.ecard:hover{border-color:rgba(34,211,238,.28);background:rgba(34,211,238,.04);transform:translateY(-2px);box-shadow:0 8px 28px rgba(34,211,238,.06)}
+.ei{font-size:1.7rem;margin-bottom:.6rem}
+.en{font-weight:600;font-size:.9rem;margin-bottom:.25rem}
+.ed{font-size:.77rem;color:var(--mt);line-height:1.6}
+.etok{margin-top:.65rem;font-family:var(--mono);font-size:.68rem;color:var(--c)}
+
+/* FRAUD */
+.flayers{display:flex;flex-direction:column;gap:.55rem}
+.flayer{display:flex;align-items:center;gap:.9rem;padding:.85rem 1.1rem;border-radius:10px;border:1px solid rgba(255,255,255,.055);background:rgba(255,255,255,.015);transition:all .2s}
+.flayer:hover{border-color:var(--brd);background:var(--panel);transform:translateX(3px)}
+.fi{font-size:1rem;flex-shrink:0;width:28px;text-align:center}
+.fname{font-weight:600;font-size:.85rem;min-width:175px}
+.fdesc{font-size:.78rem;color:var(--mt)}
+
+/* ROADMAP */
+.rm{position:relative;padding-left:2rem}
+.rm::before{content:'';position:absolute;left:8px;top:4px;bottom:4px;width:1px;background:linear-gradient(to bottom,var(--g),var(--c),var(--p))}
+.rmi{position:relative;padding:.9rem 0 .9rem 1.5rem;margin-bottom:.2rem}
+.rmi::before{content:'';position:absolute;left:-23px;top:17px;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg)}
+.rmi.done::before{background:var(--g2);box-shadow:0 0 9px var(--g2)}
+.rmi.active::before{background:var(--c);box-shadow:0 0 12px var(--c);animation:blink 1.4s infinite}
+.rmi.future::before{background:var(--dt)}
+.rph{font-family:var(--mono);font-size:.63rem;letter-spacing:.13em;text-transform:uppercase;margin-bottom:.25rem}
+.rmi.done .rph{color:var(--g)}.rmi.active .rph{color:var(--c)}.rmi.future .rph{color:var(--dt)}
+.rtitle{font-size:.97rem;font-weight:600;margin-bottom:.28rem}
+.rdesc{font-size:.82rem;color:var(--mt);line-height:1.65}
+.rtag{display:inline-block;margin-top:.4rem;font-size:.63rem;padding:.18rem .55rem;border-radius:99px;font-family:var(--mono);border:1px solid}
+.rtag.done{background:rgba(5,201,142,.09);border-color:rgba(5,201,142,.25);color:var(--g)}
+.rtag.active{background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.25);color:var(--c)}
+.rtag.future{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);color:var(--dt)}
+
+/* CODE */
+.code{background:#020810;border:1px solid rgba(5,201,142,.14);border-radius:10px;padding:1.1rem 1.3rem;font-family:var(--mono);font-size:.76rem;line-height:1.85;overflow-x:auto;margin:.85rem 0;color:#a8ffc7}
+.cc{color:rgba(168,255,199,.3)}.ck{color:var(--c)}.cv{color:#fbbf24}.cf{color:var(--g)}
+
+/* QUOTE */
+.qbox{border-left:2px solid var(--g);padding:1.2rem 1.5rem;background:rgba(5,201,142,.05);border-radius:0 12px 12px 0;margin:1rem 0;font-size:1rem;color:rgba(232,255,242,.82);line-height:1.85;font-style:italic}
+.qauth{margin-top:.6rem;font-style:normal;font-size:.75rem;color:var(--g);font-family:var(--mono);letter-spacing:.07em}
+
+/* FOOTER */
+footer{margin-top:5rem;padding:1.75rem 0;border-top:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem}
+.fb{font-size:1rem;font-weight:700;background:linear-gradient(90deg,var(--g),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.fn2{font-family:var(--mono);font-size:.66rem;color:var(--dt)}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease}
+.rv.in{opacity:1;transform:none}
+
+::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:var(--g);border-radius:99px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+
+<div class="wrap">
+<nav>
+  <span class="nav-brand">⬡ GaiaVolt</span>
+  <div class="nav-links">
+    <a onclick="sc('s01')">Stack</a>
+    <a onclick="sc('s02')">Flow</a>
+    <a onclick="sc('s03')">Contracts</a>
+    <a onclick="sc('s04')">Roadmap</a>
+  </div>
+  <span class="live-dot">Active Dev</span>
+</nav>
+
+<!-- HERO -->
+<header class="hero rv">
+  <p class="hero-eyebrow">Project Notes — v3.0 — Sadaf</p>
+  <h1 class="hero-title"><span class="glow">GaiaVolt</span><br>Complete Notes</h1>
+  <p class="hero-sub">AI + Blockchain platform using computer vision to verify real-world sustainability actions and mint tamper-proof proofs on Polygon.</p>
+  <div class="hero-meta">
+    <span class="meta-pill mp-g">EfficientNet-B0</span>
+    <span class="meta-pill mp-c">Polygon Amoy</span>
+    <span class="meta-pill mp-p">ERC-4337</span>
+    <span class="meta-pill mp-b">NASA POWER API</span>
+    <span class="meta-pill mp-g">IPFS / Pinata</span>
+    <span class="meta-pill mp-p">Three.js Globe</span>
+  </div>
+</header>
+
+<!-- STATS -->
+<div class="stats rv">
+  <div class="stat"><div class="stat-n">6</div><div class="stat-l">Eco Classes</div></div>
+  <div class="stat"><div class="stat-n">3</div><div class="stat-l">Smart Contracts</div></div>
+  <div class="stat"><div class="stat-n">6</div><div class="stat-l">Fraud Layers</div></div>
+  <div class="stat"><div class="stat-n">⬡</div><div class="stat-l">On-Chain Proofs</div></div>
+</div>
+
+<!-- 01 WHAT IS -->
+<div class="sec rv" id="s00">
+  <div class="sec-hd"><span class="sec-num">01</span><h2 class="sec-title">What is GaiaVolt?</h2><div class="sec-line"></div></div>
+  <div class="card">
+    <p style="font-size:1rem;line-height:1.85;color:rgba(232,255,242,.82)">GaiaVolt solves one critical problem: <em style="color:var(--t)">how do you prove someone actually did something eco-friendly?</em> Anyone can claim they planted a tree. GaiaVolt makes those claims <strong style="color:var(--c)">verifiable and unfakeable</strong> using AI image analysis + blockchain immutability.</p>
+    <p style="font-size:1rem;line-height:1.85;color:rgba(232,255,242,.75);margin-top:.85rem">User submits photo → EfficientNet-B0 verifies it → fraud checks run → proof pinned to IPFS → token minted on Polygon forever.</p>
+  </div>
+</div>
+
+<!-- 02 STACK -->
+<div class="sec rv" id="s01">
+  <div class="sec-hd"><span class="sec-num">02</span><h2 class="sec-title">Technology Stack</h2><div class="sec-line"></div></div>
+  <div class="sgrid">
+    <div class="scard"><div class="se">🧠</div><div class="sn">EfficientNet-B0</div><div class="sr">AI — eco action verification</div></div>
+    <div class="scard"><div class="se">⬡</div><div class="sn">Polygon Amoy</div><div class="sr">Blockchain — token minting & proofs</div></div>
+    <div class="scard"><div class="se">🐍</div><div class="sn">Python Backend</div><div class="sr">impact_engine, orchestrator, web3_bridge</div></div>
+    <div class="scard"><div class="se">⚛️</div><div class="sn">Next.js Frontend</div><div class="sr">Dashboard + 3D GaiaVoltGlobe</div></div>
+    <div class="scard"><div class="se">📜</div><div class="sn">Solidity</div><div class="sr">EcoCoin v3, QuantumLock, Paymaster</div></div>
+    <div class="scard"><div class="se">📌</div><div class="sn">IPFS / Pinata</div><div class="sr">Decentralized proof image storage</div></div>
+    <div class="scard"><div class="se">🛰️</div><div class="sn">NASA POWER API</div><div class="sr">Real satellite climate data</div></div>
+    <div class="scard"><div class="se">🌐</div><div class="sn">Three.js</div><div class="sr">3D Earth globe with live data</div></div>
+    <div class="scard"><div class="se">📱</div><div class="sn">TFLite</div><div class="sr">On-device mobile AI pipeline</div></div>
+    <div class="scard"><div class="se">⚡</div><div class="sn">ERC-4337</div><div class="sr">Account abstraction + paymaster</div></div>
+    <div class="scard"><div class="se">🗂️</div><div class="sn">Merkle Trees</div><div class="sr">Batch token updates on QuantumLock</div></div>
+    <div class="scard"><div class="se">🔐</div><div class="sn">Multisig + DAO</div><div class="sr">Emergency pause + governance</div></div>
+  </div>
+</div>
+
+<!-- 03 FLOW -->
+<div class="sec rv" id="s02">
+  <div class="sec-hd"><span class="sec-num">03</span><h2 class="sec-title">How It Works — Full Flow</h2><div class="sec-line"></div></div>
+  <div class="card">
+    <div>
+      <div class="flow-item"><div class="fn">1</div><div><div class="ft">User submits eco action photo</div><div class="fd">Photo uploaded via Next.js frontend or mobile. Supports solar, recycling, tree planting, transport, water, composting.</div><span class="fc">POST /api/verify — multipart upload</span></div></div>
+      <div class="flow-item"><div class="fn">2</div><div><div class="ft">AI verification (impact_engine)</div><div class="fd">EfficientNet-B0 classifies into 1 of 6 eco-action classes. Checks manipulation, lighting anomalies, metadata. Confidence ≥ 85% required.</div><span class="fc">impact_engine.verify(image) → confidence_score</span></div></div>
+      <div class="flow-item"><div class="fn">3</div><div><div class="ft">Anti-fraud layered check</div><div class="fd">6 parallel checks: GPS validation, image hash dedup, behavioral analysis, cryptographic device attestation.</div><span class="fc">orchestrator.run_fraud_checks(payload) → pass/fail</span></div></div>
+      <div class="flow-item"><div class="fn">4</div><div><div class="ft">IPFS pinning via Pinata</div><div class="fd">Verified image + metadata JSON pinned to IPFS. CID becomes the immutable on-chain proof reference.</div><span class="fc">pinata.pin(image, metadata) → ipfs_cid</span></div></div>
+      <div class="flow-item"><div class="fn">5</div><div><div class="ft">Token minting on Polygon</div><div class="fd">EcoCoin v3 mints GVC tokens to user wallet. QuantumLock records Merkle-verified impact. Paymaster covers gas — users need zero MATIC.</div><span class="fc">EcoCoin.mint(user, amount, ipfs_cid) → tx_hash</span></div></div>
+      <div class="flow-item"><div class="fn">6</div><div><div class="ft">Dashboard + Globe update</div><div class="fd">User's impact score updates in real-time. 3D GaiaVoltGlobe pins the action location. NASA POWER API adds climate context.</div><span class="fc">GET /api/impact/{wallet} — polls every 5s</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 04 CONTRACTS -->
+<div class="sec rv" id="s03">
+  <div class="sec-hd"><span class="sec-num">04</span><h2 class="sec-title">Smart Contracts</h2><div class="sec-line"></div></div>
+  <div class="contracts">
+    <div class="citem">
+      <div class="cdot" style="background:var(--g);box-shadow:0 0 8px var(--g)"></div>
+      <div style="flex:1"><div class="cname">EcoCoin v3 — GVC Token</div><div class="crole">ERC-20 token minted per verified eco action. Primary reward currency of the GaiaVolt ecosystem.</div><div class="caddr">Polygon Amoy Testnet — Deployed ✓</div></div>
+      <span class="cbadge" style="background:rgba(5,201,142,.1);border-color:rgba(5,201,142,.25);color:var(--g)">ERC-20</span>
+    </div>
+    <div class="citem">
+      <div class="cdot" style="background:var(--c);box-shadow:0 0 8px var(--c)"></div>
+      <div style="flex:1"><div class="cname">QuantumLock2050 V3</div><div class="crole">Immutable impact ledger. Stores Merkle roots of batch-verified actions. DAO governance fallback + multisig emergency pause.</div><div class="caddr">Polygon Amoy Testnet — Deployed ✓ — Multisig ✓</div></div>
+      <span class="cbadge" style="background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.25);color:var(--c)">Merkle</span>
+    </div>
+    <div class="citem">
+      <div class="cdot" style="background:var(--p);box-shadow:0 0 8px var(--p)"></div>
+      <div style="flex:1"><div class="cname">EcoXPaymaster</div><div class="crole">ERC-4337 Paymaster — sponsors gas fees for all users. Nobody needs MATIC to use GaiaVolt. Fully gasless UX.</div><div class="caddr">Polygon Amoy Testnet — Deployed ✓</div></div>
+      <span class="cbadge" style="background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.25);color:var(--p)">ERC-4337</span>
+    </div>
+  </div>
+</div>
+
+<!-- 05 ECO ACTIONS -->
+<div class="sec rv">
+  <div class="sec-hd"><span class="sec-num">05</span><h2 class="sec-title">6 Verified Eco Action Classes</h2><div class="sec-line"></div></div>
+  <div class="egrid">
+    <div class="ecard"><div class="ei">☀️</div><div class="en">Solar Energy</div><div class="ed">Solar panel install/use verified via image + metadata analysis.</div><div class="etok">+50 GVC</div></div>
+    <div class="ecard"><div class="ei">♻️</div><div class="en">Recycling</div><div class="ed">Proper waste separation detected by CV model with bin classification.</div><div class="etok">+20 GVC</div></div>
+    <div class="ecard"><div class="ei">🌳</div><div class="en">Tree Planting</div><div class="ed">Sapling with GPS logged + NASA satellite growth tracking.</div><div class="etok">+80 GVC</div></div>
+    <div class="ecard"><div class="ei">🚲</div><div class="en">Green Transport</div><div class="ed">Cycling/walking/EV use verified through route data + image.</div><div class="etok">+15 GVC</div></div>
+    <div class="ecard"><div class="ei">💧</div><div class="en">Water Conservation</div><div class="ed">Rainwater harvesting, drip irrigation setups detected.</div><div class="etok">+30 GVC</div></div>
+    <div class="ecard"><div class="ei">🌱</div><div class="en">Composting</div><div class="ed">Organic waste composting station verified by CV classification.</div><div class="etok">+25 GVC</div></div>
+  </div>
+</div>
+
+<!-- 06 ANTI-FRAUD -->
+<div class="sec rv">
+  <div class="sec-hd"><span class="sec-num">06</span><h2 class="sec-title">Anti-Fraud Architecture</h2><div class="sec-line"></div></div>
+  <div class="card">
+    <p style="font-size:.88rem;color:var(--mt);margin-bottom:1.1rem">6 parallel layers run before any token is minted. All must pass.</p>
+    <div class="flayers">
+      <div class="flayer"><span class="fi">🔐</span><span class="fname">Cryptographic Attestation</span><span class="fdesc">Device signature + timestamp hash verified before image is processed.</span></div>
+      <div class="flayer"><span class="fi">🧠</span><span class="fname">CV Confidence Threshold</span><span class="fdesc">EfficientNet-B0 must hit ≥85% confidence — instant rejection otherwise.</span></div>
+      <div class="flayer"><span class="fi">🗂️</span><span class="fname">Perceptual Hash Dedup</span><span class="fdesc">pHash + dHash compared against all prior images. Duplicate = blocked.</span></div>
+      <div class="flayer"><span class="fi">📍</span><span class="fname">GPS Metadata Check</span><span class="fdesc">EXIF coordinates cross-referenced with NASA data. Spoofed GPS flagged.</span></div>
+      <div class="flayer"><span class="fi">📊</span><span class="fname">Behavioral Analysis</span><span class="fdesc">Rate limiting per wallet + anomaly detection on submission frequency.</span></div>
+      <div class="flayer"><span class="fi">💰</span><span class="fname">Economic Deterrent</span><span class="fdesc">Stake required for high-value actions. Fraud = stake slashed on-chain.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 07 ROADMAP -->
+<div class="sec rv" id="s04">
+  <div class="sec-hd"><span class="sec-num">07</span><h2 class="sec-title">Development Roadmap</h2><div class="sec-line"></div></div>
+  <div class="card">
+    <div class="rm">
+      <div class="rmi done"><div class="rph">Phase 1 — Completed</div><div class="rtitle">Foundation & Smart Contracts</div><div class="rdesc">EcoCoin v3, QuantumLock2050 V3, EcoXPaymaster deployed on Polygon Amoy. Python backend built — impact_engine, web3_bridge, orchestrator, paymaster. DAO fallback + multisig pause live.</div><span class="rtag done">✓ Done</span></div>
+      <div class="rmi done"><div class="rph">Phase 2 — Completed</div><div class="rtitle">Frontend & 3D Globe</div><div class="rdesc">Next.js dashboard live. 3D GaiaVoltGlobe with Three.js + real NASA Earth texture. Live backend polling. EfficientNet-B0 integrated. Anti-fraud architecture implemented.</div><span class="rtag done">✓ Done</span></div>
+      <div class="rmi active"><div class="rph">Phase 3 — In Progress</div><div class="rtitle">NASA POWER API & Mobile Pipeline</div><div class="rdesc">Building 24-hour NASA POWER API cache system. TFLite mobile memory pipeline for on-device inference. LinkedIn outreach to climate tech investors and founders.</div><span class="rtag active">⟳ Active</span></div>
+      <div class="rmi future"><div class="rph">Phase 4 — Upcoming</div><div class="rtitle">Mainnet Launch & DAO Governance</div><div class="rdesc">Deploy to Polygon mainnet. Launch community DAO. Corporate sustainability partnerships. Carbon credit marketplace.</div><span class="rtag future">Upcoming</span></div>
+      <div class="rmi future"><div class="rph">Phase 5 — Vision</div><div class="rtitle">Global Scale</div><div class="rdesc">Multi-chain support. Government partnerships. 1M+ verified eco-actions on-chain. GaiaVolt as the global standard for climate impact verification.</div><span class="rtag future">Vision</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 08 CONCEPTS -->
+<div class="sec rv">
+  <div class="sec-hd"><span class="sec-num">08</span><h2 class="sec-title">Key Technical Concepts</h2><div class="sec-line"></div></div>
+  <div class="card" style="margin-bottom:.85rem">
+    <p style="font-weight:600;font-size:.95rem;margin-bottom:.6rem;color:var(--c)">What is ERC-4337 (Account Abstraction)?</p>
+    <p style="font-size:.87rem;color:var(--mt);line-height:1.75">Normally users need MATIC to pay gas fees on Polygon. ERC-4337 lets GaiaVolt's Paymaster contract <strong style="color:var(--t)">sponsor those fees</strong> — so regular people use GaiaVolt like a normal app, zero crypto required.</p>
+  </div>
+  <div class="card" style="margin-bottom:.85rem">
+    <p style="font-weight:600;font-size:.95rem;margin-bottom:.6rem;color:var(--c)">What are Merkle Trees in QuantumLock?</p>
+    <p style="font-size:.87rem;color:var(--mt);line-height:1.75">Instead of writing each action to blockchain individually, GaiaVolt batches hundreds into a Merkle tree — one hash represents all actions. Only that root goes on-chain, slashing gas costs while maintaining full verifiability.</p>
+    <div class="code"><span class="cc">// Batch 500 actions → one on-chain tx</span>
+<span class="cf">merkleRoot</span> = <span class="cf">computeRoot</span>([action1, ..., action500])
+QuantumLock.<span class="cf">updateRoot</span>(<span class="cv">merkleRoot</span>) <span class="cc">// single tx ✓</span></div>
+  </div>
+  <div class="card">
+    <p style="font-weight:600;font-size:.95rem;margin-bottom:.6rem;color:var(--c)">Why Polygon, not Ethereum?</p>
+    <p style="font-size:.87rem;color:var(--mt);line-height:1.75">Ethereum gas fees can hit $50+ per transaction. Polygon fees are fractions of a cent. It's also <strong style="color:var(--t)">99.95% more energy-efficient</strong> than Proof-of-Work — non-negotiable for a climate project.</p>
+  </div>
+</div>
+
+<!-- QUOTE -->
+<div class="sec rv">
+  <div class="qbox">"Climate impact that can't be verified is just a claim. GaiaVolt makes every eco-action undeniable — on-chain, forever. We're not building a product. We're building the infrastructure for a transparent planet."<div class="qauth">— Sadaf, Founder of GaiaVolt</div></div>
+</div>
+
+<footer class="rv">
+  <span class="fb">GaiaVolt ⬡</span>
+  <span class="fn2">AI × Blockchain × Climate — Sadaf · Hyderabad, PK</span>
+</footer>
+</div>
+
+<script>
+const cv=document.getElementById('bg'),cx=cv.getContext('2d');
+let W,H,nodes=[],edges=[],parts=[];
+function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;build()}
+function build(){
+  nodes=[];
+  const n=Math.floor(W*H/26000);
+  for(let i=0;i<n;i++)nodes.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.8+.8});
+  edges=[];
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<170)edges.push([i,j,d])}
+  parts=edges.slice(0,Math.floor(edges.length*.14)).map(e=>({e,t:Math.random(),s:.002+Math.random()*.003}));
+}
+function draw(){
+  cx.clearRect(0,0,W,H);
+  edges.forEach(([a,b,d])=>{const al=(1-d/170)*.22;cx.beginPath();cx.moveTo(nodes[a].x,nodes[a].y);cx.lineTo(nodes[b].x,nodes[b].y);cx.strokeStyle=`rgba(5,201,142,${al})`;cx.lineWidth=.55;cx.stroke()});
+  nodes.forEach(n=>{cx.beginPath();cx.arc(n.x,n.y,n.r,0,Math.PI*2);cx.fillStyle='rgba(5,201,142,.45)';cx.fill()});
+  parts.forEach(p=>{p.t+=p.s;if(p.t>1)p.t=0;const[a,b]=p.e,x=nodes[a].x+(nodes[b].x-nodes[a].x)*p.t,y=nodes[a].y+(nodes[b].y-nodes[a].y)*p.t;cx.beginPath();cx.arc(x,y,2.2,0,Math.PI*2);cx.fillStyle='rgba(34,211,238,.9)';cx.fill()});
+  requestAnimationFrame(draw);
+}
+window.addEventListener('resize',resize);resize();draw();
+
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('in');
+      e.target.querySelectorAll('.scard,.ecard,.flayer,.rmi,.citem').forEach((c,i)=>{
+        c.style.cssText+=`;opacity:0;transform:translateY(14px);transition:opacity .45s ${i*.055}s ease,transform .45s ${i*.055}s ease`;
+        setTimeout(()=>{c.style.opacity='1';c.style.transform='none'},60+i*50);
+      });
+    }
+  });
+},{threshold:.07});
+document.querySelectorAll('.rv').forEach(el=>obs.observe(el));
+
+function sc(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'})}
+</script>
+</body>
+</html>
